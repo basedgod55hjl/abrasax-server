@@ -17,7 +17,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - run: shellcheck scripts/*.sh scripts/lib/*.sh
       - run: bash -n scripts/*.sh scripts/lib/*.sh
       - uses: actions/setup-python@v5
@@ -34,7 +34,7 @@ jobs:
     env:
       GRAFANA_ADMIN_PASSWORD: ci-placeholder
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - run: docker compose -f compose.yaml config -q
       - run: ./scripts/deploy.sh --dry-run
       - run: ./scripts/health.sh --check-ports config/ports.yaml
@@ -43,7 +43,7 @@ jobs:
   secrets-scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - run: |
           if grep -rInE '(sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{20,}|BEGIN [A-Z ]*PRIVATE KEY)' . \
                --exclude-dir=.git --exclude='*.example'; then
