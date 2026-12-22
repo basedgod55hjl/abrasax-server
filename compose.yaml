@@ -95,7 +95,7 @@ services:
 
   grafana:
     <<: *abrasax-defaults
-    image: grafana/grafana:11.4.0
+    image: grafana/grafana:13.4.0
     container_name: abrasax-grafana
     ports:
       - "127.0.0.1:3100:3000"
