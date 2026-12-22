@@ -1,0 +1,27 @@
+# Release note categories (used by `gh release create --generate-notes`)
+changelog:
+  exclude:
+    labels:
+      - skip-changelog
+  categories:
+    - title: Deploy surface
+      labels:
+        - deploy
+        - breaking
+    - title: Configuration
+      labels:
+        - config
+        - ports
+    - title: Scripts and units
+      labels:
+        - scripts
+        - systemd
+    - title: Documentation
+      labels:
+        - docs
+    - title: Dependencies
+      labels:
+        - dependencies
+    - title: Other changes
+      labels:
+        - "*"

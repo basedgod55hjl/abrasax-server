@@ -1,0 +1,129 @@
+# abrasax-server — reference compose stack for an ABRASAX node.
+#
+# Rules this file obeys (see README "Contracts"):
+#   * images are released tags only ($ABRASAX_TAG, pinned per deploy); no `build:` contexts
+#   * host ports bind 127.0.0.1 and match config/ports.yaml (the registry wins on conflict)
+#   * secrets come from the environment (.env, chmod 600) and are never defaulted silently
+#   * every container gets a healthcheck or a depends_on on one that has it
+#
+# Validated in CI by: docker compose -f compose.yaml config -q
+
+name: abrasax
+
+x-abrasax-defaults: &abrasax-defaults
+  restart: unless-stopped
+  networks: [abrasax]
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  abrasax-backend:
+    <<: *abrasax-defaults
+    image: ghcr.io/basedgod55hjl/abrasax-backend:${ABRASAX_TAG:-0.1.0}
+    container_name: abrasax-backend
+    environment:
+      ABRASAX_ENV: ${ABRASAX_ENV:-production}
+      ABRASAX_BACKEND_HOST: 0.0.0.0
+      ABRASAX_BACKEND_PORT: "9626"
+      ABRASAX_GATEWAY_PORT: "9001"
+      ABRASAX_GATEWAY_TOKEN: ${ABRASAX_GATEWAY_TOKEN:?set ABRASAX_GATEWAY_TOKEN in .env}
+      LM_STUDIO_URL: ${LM_STUDIO_URL:-http://host.docker.internal:1234}
+    ports:
+      - "127.0.0.1:9626:9626"
+      - "127.0.0.1:9001:9001"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - backend_state:/var/lib/abrasax
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:9626/health', timeout=3).status == 200 else 1)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  abrasax-agents:
+    <<: *abrasax-defaults
+    image: ghcr.io/basedgod55hjl/abrasax-agents:${ABRASAX_TAG:-0.1.0}
+    container_name: abrasax-agents
+    environment:
+      ABRASAX_BACKEND_URL: http://abrasax-backend:9626
+      ABRASAX_AGENTS_HOST: 0.0.0.0
+      ABRASAX_AGENTS_PORT: "4200"
+    ports:
+      - "127.0.0.1:4200:4200"
+    depends_on:
+      abrasax-backend:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:4200/health', timeout=3).status == 200 else 1)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  prometheus:
+    <<: *abrasax-defaults
+    image: prom/prometheus:v2.55.0
+    container_name: abrasax-prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=7d"
+      - "--web.listen-address=0.0.0.0:9090"
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:9090/-/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  grafana:
+    <<: *abrasax-defaults
+    image: grafana/grafana:11.4.0
+    container_name: abrasax-grafana
+    ports:
+      - "127.0.0.1:3100:3000"
+    environment:
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-http://127.0.0.1:3100}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-abrasax}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  backend_state:
+    name: abrasax_backend_state
+  prometheus_data:
+    name: abrasax_prometheus_data
+  grafana_data:
+    name: abrasax_grafana_data
+
+networks:
+  abrasax:
+    name: abrasax

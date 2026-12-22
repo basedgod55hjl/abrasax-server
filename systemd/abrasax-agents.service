@@ -1,0 +1,47 @@
+[Unit]
+Description=ABRASAX agents service (agent hub :4200)
+Documentation=https://github.com/basedgod55hjl/abrasax-server/blob/main/docs/deploy.md
+After=network-online.target abrasax-backend.service
+Wants=network-online.target
+Requires=abrasax-backend.service
+
+[Service]
+# Reference unit. Install path and console script are the ones scripts/deploy.sh renders.
+Type=simple
+User=abrasax
+Group=abrasax
+WorkingDirectory=/opt/abrasax
+EnvironmentFile=-/etc/abrasax/abrasax.env
+Environment=ABRASAX_ENV=production
+Environment=ABRASAX_AGENTS_PORT=4200
+Environment=ABRASAX_BACKEND_URL=http://127.0.0.1:9626
+Environment=PYTHONUNBUFFERED=1
+# Console script published by the abrasax-agents release wheel.
+ExecStart=/opt/abrasax/venv/bin/abrasax-agents serve --host 127.0.0.1 --port 4200
+ExecStartPost=/usr/bin/curl -fsS --max-time 5 http://127.0.0.1:4200/health
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+KillMode=mixed
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=abrasax-agents
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+StateDirectory=abrasax-agents
+LimitNOFILE=65536
+MemoryMax=2G
+TasksMax=512
+
+[Install]
+WantedBy=multi-user.target

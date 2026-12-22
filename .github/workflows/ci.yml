@@ -1,0 +1,51 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "ci-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: shellcheck scripts/*.sh scripts/lib/*.sh
+      - run: bash -n scripts/*.sh scripts/lib/*.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --quiet pyyaml
+      - run: python -m compileall -q ops tests
+      - run: python -m unittest discover -s tests -v
+      - run: python -c "import yaml; [yaml.safe_load(open(p)) for p in ['config/ports.yaml','compose.yaml','config/prometheus.yml']]"
+      - run: python -c "import yaml, sys; d = yaml.safe_load(open('.github/dependabot.yml')); assert d['version'] == 2"
+
+  dryrun:
+    runs-on: ubuntu-latest
+    env:
+      GRAFANA_ADMIN_PASSWORD: ci-placeholder
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker compose -f compose.yaml config -q
+      - run: ./scripts/deploy.sh --dry-run
+      - run: ./scripts/health.sh --check-ports config/ports.yaml
+      - run: ./scripts/rollback.sh --dry-run v0.1.0
+
+  secrets-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          if grep -rInE '(sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{20,}|BEGIN [A-Z ]*PRIVATE KEY)' . \
+               --exclude-dir=.git --exclude='*.example'; then
+            echo "::error::credential-shaped string committed"; exit 1
+          fi

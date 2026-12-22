@@ -1,0 +1,47 @@
+[Unit]
+Description=ABRASAX backend node service (brain API :9626, gateway :9001)
+Documentation=https://github.com/basedgod55hjl/abrasax-server/blob/main/docs/deploy.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Reference unit. Install path and venv are the ones scripts/deploy.sh renders.
+Type=simple
+User=abrasax
+Group=abrasax
+WorkingDirectory=/opt/abrasax
+EnvironmentFile=-/etc/abrasax/abrasax.env
+Environment=ABRASAX_ENV=production
+Environment=ABRASAX_BACKEND_PORT=9626
+Environment=ABRASAX_GATEWAY_PORT=9001
+Environment=PYTHONUNBUFFERED=1
+# Entry point observed on the reference host: python -m abrasax.brain serve --port 9626
+ExecStart=/opt/abrasax/venv/bin/python -m abrasax.brain serve --host 127.0.0.1 --port 9626
+ExecStartPost=/usr/bin/curl -fsS --max-time 5 http://127.0.0.1:9626/health
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+KillMode=mixed
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=abrasax-backend
+
+# Hardening (mirrors the batcher unit the monorepo shipped for Linux nodes)
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+StateDirectory=abrasax
+LimitNOFILE=65536
+MemoryMax=4G
+TasksMax=512
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,72 @@
+# abrasax-server — deployment artifacts only. Never commit secrets, weights, or host state.
+# Verify with: git check-ignore -v .env
+
+# ---- credentials ----
+.env
+.env.*
+!.env.example
+*.env
+!*.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+**/secrets/**
+**/credentials*.json
+**/*token*.txt
+_keys_probe.json
+_VAULT/
+
+# ---- host state and runtime output ----
+*.log
+logs/
+data/
+run/
+*.pid
+*.heartbeat
+ops-state.json
+ops-ledger.jsonl
+ops-alerts.jsonl
+quarantine/
+scan/
+*.bak
+*.pre-*
+*.broken
+
+# ---- models and weights (referenced by sha256 in models/manifest.json) ----
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.cubin
+*.ptx
+MODELS/
+WEIGHTS/
+
+# ---- bulk capture / archives ----
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.png
+*.jpg
+*.mp4
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# ---- editors / OS ----
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,16 @@
+# ABRASAX port registry — single source of truth (inventory row: ports.yaml).
+# loopback only unless noted. Update here, never in individual service configs.
+lmstudio: 1234        # LM Studio API (localhost, key required)
+abrasax-brain: 9626   # brain facade: /activity /health /do
+abrasax-overlay: 9627 # floating-brain imgui overlay
+floating-brain: 9700  # renderer telemetry /telemetry.json
+triune-mind: 9628     # reflective cycle (supervisor autostart)
+abrasax-gateway: 9001
+ts-agent-core: 4200   # TypeScript agent server
+chromadb: 8000        # NOTE: collides with nothing currently bound; move on install
+open-webui: 3000
+grafana: 3100         # moved from 3000
+prometheus: 9090
+agent-zero: 50080
+ollama: 11434         # retired — LM Studio is the inference foundation
+clawdbot: 18789

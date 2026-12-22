@@ -1,0 +1,31 @@
+[Unit]
+Description=pxb batcher daemon (agent -> Merkle -> TON commit)
+After=network-online.target ton-service.service
+Wants=ton-service.service
+
+[Service]
+Type=simple
+User=pxb
+Group=pxb
+WorkingDirectory=/opt/pxb/app
+EnvironmentFile=-/opt/pxb/etc/pxb.env
+Environment=TON_CONTRACT=UNSET
+ExecStart=/usr/bin/python3 /opt/pxb/app/batcher_daemon.py --serve --dir /var/lib/batcher \
+    --endpoint 127.0.0.1:8771 --max-age 5 --max-records 256 \
+    --anchor ton --ton-mode service --ton-service 127.0.0.1:8799 --ton-contract ${TON_CONTRACT}
+ExecStartPost=/bin/sh -c 'sleep 1; /usr/bin/python3 /opt/pxb/app/batcher_daemon.py --health --dir /var/lib/batcher --health-max-age 86400 >/dev/null'
+ReadWritePaths=/var/lib/batcher
+Restart=always
+RestartSec=2
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

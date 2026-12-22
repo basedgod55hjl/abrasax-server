@@ -1,0 +1,13 @@
+# CODEOWNERS for abrasax-server
+# Owners are requested automatically on pull requests touching these paths.
+
+*                   @basedgod55hjl
+
+/.github/           @basedgod55hjl
+/.github/workflows/ @basedgod55hjl
+/compose.yaml       @basedgod55hjl
+/systemd/           @basedgod55hjl
+/config/            @basedgod55hjl
+/scripts/           @basedgod55hjl
+/models/            @basedgod55hjl
+/docs/              @basedgod55hjl

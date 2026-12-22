@@ -1,0 +1,22 @@
+# Prometheus scrape config for the abrasax compose stack.
+# Container-internal ports; host exposure is loopback-only (config/ports.yaml).
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+scrape_configs:
+  - job_name: abrasax-backend
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["abrasax-backend:9626"]
+        labels:
+          service: abrasax-backend
+          node: compose
+
+  - job_name: abrasax-agents
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["abrasax-agents:4200"]
+        labels:
+          service: abrasax-agents
+          node: compose
